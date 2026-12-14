@@ -1,0 +1,23 @@
+<!-- Merge into ios/App/App/Info.plist after running `npx cap add ios` -->
+<key>NSCameraUsageDescription</key>
+<string>Bharatiya Shiksha uses the camera to capture assignment photos and profile pictures.</string>
+<key>NSPhotoLibraryUsageDescription</key>
+<string>Bharatiya Shiksha accesses selected photos so you can upload assignments and profile images.</string>
+<key>NSPhotoLibraryAddUsageDescription</key>
+<string>Bharatiya Shiksha saves downloaded study images to your photo library when requested.</string>
+<key>UIBackgroundModes</key>
+<array>
+  <string>remote-notification</string>
+</array>
+<key>CFBundleURLTypes</key>
+<array>
+  <dict>
+    <key>CFBundleURLName</key>
+    <string>com.aistudio.bharatiyashiksha.xkqpmz</string>
+    <key>CFBundleURLSchemes</key>
+    <array>
+      <string>bharatiyashiksha</string>
+    </array>
+  </dict>
+</array>
+<!-- Also enable Associated Domains capability in Xcode and add: applinks:bharatiyashiksha.in -->

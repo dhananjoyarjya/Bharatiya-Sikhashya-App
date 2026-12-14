@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Bharatiya Shiksha</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_learning">My Learning</string>
+    <string name="nav_tutor">AI Tutor</string>
+    <string name="nav_portal">Portal</string>
+    <string name="nav_account">Account</string>
+    <string name="search_courses_hint">Search courses</string>
+    <string name="sign_in_title">Sign in</string>
+    <string name="create_account_title">Create Account</string>
+    <string name="checkout_title">Course Checkout</string>
+    <string name="apply_coupon">Apply</string>
+    <string name="admin_dashboard_title">Admin Command</string>
+    <string name="teacher_portal_title">Teacher Studio</string>
+    <string name="employee_crm_title">CRM Leads</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "Bharatiya Shiksha",
+  "description": "Apple-inspired White-Label EdTech LMS Android app wired to Supabase PostgreSQL, secure video lessons, Razorpay checkout, Admin/Teacher/Employee dashboards, and Gemini AI Tutor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
