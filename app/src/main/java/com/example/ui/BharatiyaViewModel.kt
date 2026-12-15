@@ -104,6 +104,10 @@ data class AppUiState(
     val lastPickedMediaUri: Uri? = null,
     val mediaUploadMessage: String? = null,
     val mediaUploadIsError: Boolean = false,
+
+    // Appearance (Apple White + Black Dark Mode) & Legal Policy Consent
+    val isDarkModeOverride: Boolean? = null,
+    val policyAcceptedAt: String? = null,
 )
 
 class BharatiyaViewModel(application: Application) : AndroidViewModel(application) {
@@ -129,7 +133,32 @@ class BharatiyaViewModel(application: Application) : AndroidViewModel(applicatio
     val uiState: StateFlow<AppUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            sessionStore.darkModeFlow.collect { pref ->
+                _uiState.update { it.copy(isDarkModeOverride = pref) }
+            }
+        }
+        viewModelScope.launch {
+            sessionStore.policyAcceptedAtFlow.collect { acceptedAt ->
+                _uiState.update { it.copy(policyAcceptedAt = acceptedAt) }
+            }
+        }
         bootstrap()
+    }
+
+    fun setDarkMode(enabled: Boolean) {
+        _uiState.update { it.copy(isDarkModeOverride = enabled) }
+        viewModelScope.launch {
+            sessionStore.setDarkMode(enabled)
+        }
+    }
+
+    fun acceptPolicies() {
+        val stamp = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale("en", "IN")).format(Date())
+        _uiState.update { it.copy(policyAcceptedAt = stamp) }
+        viewModelScope.launch {
+            sessionStore.setPolicyAcceptedAt(stamp)
+        }
     }
 
     fun bootstrap() {

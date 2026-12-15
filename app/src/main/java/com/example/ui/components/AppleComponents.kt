@@ -1,8 +1,16 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,8 +30,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,21 +45,33 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.SuccessContainer
+import com.example.ui.theme.SuccessContainerDark
 import com.example.ui.theme.SuccessEmerald
+import com.example.ui.theme.SuccessEmeraldDark
 import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.WarningAmberDark
 import com.example.ui.theme.WarningContainer
+import com.example.ui.theme.WarningContainerDark
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -254,9 +277,14 @@ fun ApplePillBadge(
 
 @Composable
 fun StatusPill(status: String, modifier: Modifier = Modifier) {
+    val isDark = LocalIsDarkTheme.current
     val (bg, fg) = when (status) {
-        "Converted", "paid", "Completed" -> SuccessContainer to SuccessEmerald
-        "Demo Attended", "Contacted" -> WarningContainer to WarningAmber
+        "Converted", "paid", "Completed" ->
+            (if (isDark) SuccessContainerDark else SuccessContainer) to
+                (if (isDark) SuccessEmerald else SuccessEmeraldDark)
+        "Demo Attended", "Contacted" ->
+            (if (isDark) WarningContainerDark else WarningContainer) to
+                (if (isDark) WarningAmber else WarningAmberDark)
         "Lost", "abandoned" -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.primary
     }
@@ -268,11 +296,18 @@ fun SupabaseConfigBanner(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val bgColor = if (isDark) WarningContainerDark else WarningContainer
+    val accent = if (isDark) WarningAmber else WarningAmberDark
+    val titleColor = if (isDark) Color(0xFFFDE68A) else Color(0xFF78350F)
+    val bodyColor = if (isDark) Color(0xFFFCD34D) else Color(0xFF92400E)
+    val btnBg = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.85f)
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = WarningContainer,
-        border = BorderStroke(1.dp, WarningAmber.copy(alpha = 0.35f)),
+        color = bgColor,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -283,13 +318,13 @@ fun SupabaseConfigBanner(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(WarningAmber.copy(alpha = 0.16f)),
+                    .background(accent.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.CloudOff,
                     contentDescription = "Supabase setup needed",
-                    tint = WarningAmber,
+                    tint = accent,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -297,18 +332,18 @@ fun SupabaseConfigBanner(
                 Text(
                     text = "Connect Supabase Secrets",
                     style = MaterialTheme.typography.titleSmall,
-                    color = Color(0xFF78350F),
+                    color = titleColor,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = "Set SUPABASE_URL and SUPABASE_ANON_KEY in AI Studio Secrets to sync live courses, auth, and dashboards.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF92400E),
+                    color = bodyColor,
                 )
             }
             Surface(
                 shape = CircleShape,
-                color = Color.White.copy(alpha = 0.8f),
+                color = btnBg,
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
@@ -318,7 +353,7 @@ fun SupabaseConfigBanner(
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = "Retry connection",
-                        tint = Color(0xFF78350F),
+                        tint = titleColor,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -333,8 +368,17 @@ fun InlineMessageBanner(
     isError: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    val bg = if (isError) MaterialTheme.colorScheme.errorContainer else SuccessContainer
-    val fg = if (isError) MaterialTheme.colorScheme.error else SuccessEmerald
+    val isDark = LocalIsDarkTheme.current
+    val bg = when {
+        isError -> MaterialTheme.colorScheme.errorContainer
+        isDark -> SuccessContainerDark
+        else -> SuccessContainer
+    }
+    val fg = when {
+        isError -> MaterialTheme.colorScheme.error
+        isDark -> SuccessEmerald
+        else -> SuccessEmeraldDark
+    }
     val icon = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.Info
 
     Surface(
@@ -357,6 +401,172 @@ fun InlineMessageBanner(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
                 color = fg,
+            )
+        }
+    }
+}
+
+/**
+ * Apple-inspired White + Black animated capsule switch with spring thumb slide and rotating Sun/Moon glyph.
+ */
+@Composable
+fun AppleDarkModeToggle(
+    isDarkMode: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    testTagName: String = "dark_mode_toggle",
+) {
+    val trackColor by animateColorAsState(
+        targetValue = if (isDarkMode) Color(0xFF000000) else Color(0xFFE5E5EA),
+        animationSpec = tween(durationMillis = 320),
+        label = "darkModeTrackColor",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isDarkMode) Color(0xFF3A3A3C) else Color(0xFFD1D1D6),
+        animationSpec = tween(durationMillis = 320),
+        label = "darkModeBorderColor",
+    )
+    val thumbColor by animateColorAsState(
+        targetValue = if (isDarkMode) Color(0xFFFFFFFF) else Color(0xFF000000),
+        animationSpec = tween(durationMillis = 320),
+        label = "darkModeThumbColor",
+    )
+    val thumbIconColor by animateColorAsState(
+        targetValue = if (isDarkMode) Color(0xFF000000) else Color(0xFFFFFFFF),
+        animationSpec = tween(durationMillis = 320),
+        label = "darkModeIconColor",
+    )
+    val thumbOffset by animateDpAsState(
+        targetValue = if (isDarkMode) 32.dp else 0.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "darkModeThumbOffset",
+    )
+    val iconRotation by animateFloatAsState(
+        targetValue = if (isDarkMode) 360f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow,
+        ),
+        label = "darkModeIconRotation",
+    )
+
+    Box(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .semantics {
+                contentDescription = if (isDarkMode) "Dark Mode On. Tap to switch to White Mode" else "White Mode On. Tap to switch to Dark Mode"
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Switch,
+                onClick = { onToggle(!isDarkMode) },
+            )
+            .testTag(testTagName),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(68.dp)
+                .height(36.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(trackColor)
+                .border(1.dp, borderColor, RoundedCornerShape(999.dp))
+                .padding(3.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.LightMode,
+                    contentDescription = null,
+                    tint = if (isDarkMode) Color(0xFF6E6E73) else Color.Transparent,
+                    modifier = Modifier.size(14.dp),
+                )
+                Icon(
+                    imageVector = Icons.Rounded.DarkMode,
+                    contentDescription = null,
+                    tint = if (isDarkMode) Color.Transparent else Color(0xFF6E6E73),
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(thumbColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (isDarkMode) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
+                    contentDescription = null,
+                    tint = thumbIconColor,
+                    modifier = Modifier
+                        .size(17.dp)
+                        .rotate(iconRotation),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Compact header button for 1-tap Apple White/Black theme toggling.
+ */
+@Composable
+fun AppleThemeQuickPill(
+    isDarkMode: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bgColor by animateColorAsState(
+        targetValue = if (isDarkMode) Color(0xFF1F1F23) else Color(0xFFFFFFFF),
+        animationSpec = tween(durationMillis = 320),
+        label = "quickPillBg",
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (isDarkMode) Color.White else Color.Black,
+        animationSpec = tween(durationMillis = 320),
+        label = "quickPillIcon",
+    )
+    val iconRotation by animateFloatAsState(
+        targetValue = if (isDarkMode) 180f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "quickPillRotation",
+    )
+
+    Surface(
+        shape = CircleShape,
+        color = bgColor,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(onClick = { onToggle(!isDarkMode) })
+            .testTag("header_dark_mode_button"),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = if (isDarkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                contentDescription = if (isDarkMode) "Switch to White Mode" else "Switch to Dark Mode",
+                tint = iconColor,
+                modifier = Modifier
+                    .size(19.dp)
+                    .rotate(iconRotation),
             )
         }
     }

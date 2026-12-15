@@ -13,4 +13,10 @@
     <string name="admin_dashboard_title">Admin Command</string>
     <string name="teacher_portal_title">Teacher Studio</string>
     <string name="employee_crm_title">CRM Leads</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="dark_mode_label">Dark Mode</string>
+    <string name="light_mode_label">White Mode</string>
+    <string name="policy_center_title">Google Play &amp; Govt. Policies</string>
+    <string name="policy_center_subtitle">Privacy, Data Safety, DPDP Act 2023, IT Rules 2021 &amp; Terms</string>
+    <string name="account_deletion_title">Request Account &amp; Data Deletion</string>
 </resources>

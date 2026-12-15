@@ -20,10 +20,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Book
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -49,6 +53,7 @@ import com.example.platform.DeepLinkTarget
 import com.example.platform.PickedMediaPayload
 import com.example.ui.AppUiState
 import com.example.ui.components.AppleCard
+import com.example.ui.components.AppleDarkModeToggle
 import com.example.ui.components.ApplePillBadge
 import com.example.ui.components.ApplePrimaryButton
 import com.example.ui.components.AppleSecondaryButton
@@ -60,6 +65,9 @@ import com.example.ui.components.SupabaseConfigBanner
 @Composable
 fun AccountAuthScreen(
     state: AppUiState,
+    isDarkMode: Boolean,
+    onToggleDarkMode: (Boolean) -> Unit,
+    onOpenPolicies: () -> Unit,
     onSignIn: (String, String) -> Unit,
     onSignUp: (String, String, String, String) -> Unit,
     onResetPassword: (String) -> Unit,
@@ -95,6 +103,7 @@ fun AccountAuthScreen(
                     onSignIn = onSignIn,
                     onSignUp = onSignUp,
                     onResetPassword = onResetPassword,
+                    onOpenPolicies = onOpenPolicies,
                     modifier = Modifier.widthIn(max = 520.dp),
                 )
             }
@@ -107,6 +116,109 @@ fun AccountAuthScreen(
                     onOpenRolePortal = onOpenRolePortal,
                     modifier = Modifier.widthIn(max = 520.dp),
                 )
+            }
+        }
+
+        // Apple White + Black Animated Dark Mode Card
+        item {
+            AppleCard(modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (isDarkMode) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
+                            contentDescription = "Theme mode",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(21.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Appearance",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = if (isDarkMode) "Pure Black Dark Mode is On" else "Pure White Light Mode is On",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    AppleDarkModeToggle(
+                        isDarkMode = isDarkMode,
+                        onToggle = onToggleDarkMode,
+                        testTagName = "account_dark_mode_toggle",
+                    )
+                }
+            }
+        }
+
+        // Google Play Policy & Government of India Legal Center Card (always accessible)
+        item {
+            AppleCard(
+                onClick = onOpenPolicies,
+                modifier = Modifier
+                    .widthIn(max = 520.dp)
+                    .fillMaxWidth()
+                    .testTag("account_policy_center_card"),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Shield,
+                            contentDescription = "Google Play and Government policies",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(21.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Google Play & Govt. Policies",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = "Privacy, Data Safety, DPDP Act 2023, IT Rules 2021, Refunds & Account Deletion",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = "Open policies",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ApplePillBadge(
+                        text = if (state.policyAcceptedAt != null) "Acknowledged" else "Review Required",
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                    )
+                    ApplePillBadge(text = "DPDP 2023")
+                    ApplePillBadge(text = "IT Rules 2021")
+                }
             }
         }
 
@@ -128,6 +240,7 @@ private fun AuthFormCard(
     onSignIn: (String, String) -> Unit,
     onSignUp: (String, String, String, String) -> Unit,
     onResetPassword: (String) -> Unit,
+    onOpenPolicies: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var mode by rememberSaveable { mutableIntStateOf(0) } // 0 = Sign in, 1 = Create Account
@@ -246,6 +359,22 @@ private fun AuthFormCard(
                 ) {
                     Text(
                         text = "Forgot password? Send recovery link",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+        } else {
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                TextButton(
+                    onClick = onOpenPolicies,
+                    modifier = Modifier.testTag("signup_policies_link"),
+                ) {
+                    Text(
+                        text = "By signing up, review Google Play & Govt. Policies",
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }

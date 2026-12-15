@@ -33,6 +33,8 @@ class SessionStore(private val context: Context) {
         val USER_ID = stringPreferencesKey("user_id")
         val EMAIL = stringPreferencesKey("email")
         val DEVICE_ID = stringPreferencesKey("device_id")
+        val DARK_MODE = stringPreferencesKey("dark_mode_preference")
+        val POLICY_ACCEPTED_AT = stringPreferencesKey("policy_accepted_at")
     }
 
     @Volatile
@@ -49,6 +51,30 @@ class SessionStore(private val context: Context) {
             email = prefs[Keys.EMAIL],
             deviceId = prefs[Keys.DEVICE_ID] ?: "",
         )
+    }
+
+    val darkModeFlow: Flow<Boolean?> = context.sessionDataStore.data.map { prefs ->
+        when (prefs[Keys.DARK_MODE]) {
+            "dark" -> true
+            "light" -> false
+            else -> null
+        }
+    }
+
+    val policyAcceptedAtFlow: Flow<String?> = context.sessionDataStore.data.map { prefs ->
+        prefs[Keys.POLICY_ACCEPTED_AT]
+    }
+
+    suspend fun setDarkMode(enabled: Boolean) {
+        context.sessionDataStore.edit { prefs ->
+            prefs[Keys.DARK_MODE] = if (enabled) "dark" else "light"
+        }
+    }
+
+    suspend fun setPolicyAcceptedAt(timestamp: String) {
+        context.sessionDataStore.edit { prefs ->
+            prefs[Keys.POLICY_ACCEPTED_AT] = timestamp
+        }
     }
 
     suspend fun getSession(): StoredSession {

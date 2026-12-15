@@ -1,5 +1,17 @@
 package com.example.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -45,6 +57,7 @@ import com.example.ui.screens.AiTutorScreen
 import com.example.ui.screens.CatalogScreen
 import com.example.ui.screens.CheckoutScreen
 import com.example.ui.screens.CoursePlayerScreen
+import com.example.ui.screens.PolicyCenterScreen
 import com.example.ui.screens.RolePortalScreen
 import com.example.ui.screens.StudentDashboardScreen
 import com.example.ui.theme.BharatiyaShikshaTheme
@@ -66,11 +79,15 @@ private enum class ActiveOverlay {
     NONE,
     COURSE_PLAYER,
     CHECKOUT,
+    POLICY_CENTER,
 }
 
 @Composable
 fun BharatiyaApp(viewModel: BharatiyaViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val systemDark = isSystemInDarkTheme()
+    val isDarkMode = state.isDarkModeOverride ?: systemDark
+
     var currentTab by rememberSaveable { mutableStateOf(AppTab.EXPLORE) }
     var overlay by rememberSaveable { mutableStateOf(ActiveOverlay.NONE) }
 
@@ -109,6 +126,7 @@ fun BharatiyaApp(viewModel: BharatiyaViewModel) {
             null -> Unit
         }
     }
+
     val visibleTabs = if (showPortalTab) {
         AppTab.entries
     } else {
@@ -118,7 +136,10 @@ fun BharatiyaApp(viewModel: BharatiyaViewModel) {
         currentTab = AppTab.EXPLORE
     }
 
-    BharatiyaShikshaTheme(branding = state.branding) {
+    BharatiyaShikshaTheme(
+        branding = state.branding,
+        darkTheme = isDarkMode,
+    ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useNavigationRail = maxWidth >= 600.dp
 
@@ -189,113 +210,167 @@ fun BharatiyaApp(viewModel: BharatiyaViewModel) {
                     }
 
                     Box(modifier = Modifier.weight(1f)) {
-                        when (overlay) {
-                            ActiveOverlay.COURSE_PLAYER -> {
-                                CoursePlayerScreen(
-                                    state = state,
-                                    onBack = { overlay = ActiveOverlay.NONE },
-                                    onSelectLesson = { viewModel.selectLesson(it) },
-                                    onMarkComplete = {
-                                        viewModel.syncLessonProgress(
-                                            positionSeconds = state.selectedLesson?.lastPositionSeconds ?: 0,
-                                            markCompleted = true,
-                                        )
-                                    },
-                                    onEnrollCourse = { course ->
-                                        viewModel.startCheckout(course)
-                                        overlay = ActiveOverlay.CHECKOUT
-                                    },
-                                )
-                            }
-
-                            ActiveOverlay.CHECKOUT -> {
-                                CheckoutScreen(
-                                    state = state,
-                                    onBack = { overlay = ActiveOverlay.NONE },
-                                    onApplyCoupon = { viewModel.applyCoupon(it) },
-                                    onConfirmCheckout = { viewModel.confirmCheckout() },
-                                    onSignInClick = {
-                                        overlay = ActiveOverlay.NONE
-                                        currentTab = AppTab.ACCOUNT
-                                    },
-                                    onEnrollmentSuccessOpenCourse = { course ->
-                                        viewModel.openCourse(course)
-                                        overlay = ActiveOverlay.COURSE_PLAYER
-                                    },
-                                )
-                            }
-
-                            ActiveOverlay.NONE -> {
-                                when (currentTab) {
-                                    AppTab.EXPLORE -> CatalogScreen(
+                        AnimatedContent(
+                            targetState = overlay,
+                            transitionSpec = {
+                                if (targetState != ActiveOverlay.NONE) {
+                                    (fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                                        slideInVertically(
+                                            animationSpec = spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMediumLow,
+                                            ),
+                                            initialOffsetY = { it / 14 },
+                                        )).togetherWith(fadeOut(tween(180)))
+                                } else {
+                                    fadeIn(tween(220)).togetherWith(
+                                        fadeOut(tween(180)) +
+                                            slideOutVertically(
+                                                animationSpec = tween(200),
+                                                targetOffsetY = { it / 16 },
+                                            )
+                                    )
+                                }
+                            },
+                            label = "appleOverlayTransition",
+                        ) { activeOverlay ->
+                            when (activeOverlay) {
+                                ActiveOverlay.COURSE_PLAYER -> {
+                                    CoursePlayerScreen(
                                         state = state,
-                                        onSearchChange = { viewModel.updateSearchQuery(it) },
-                                        onSelectCategory = { viewModel.selectCategory(it) },
-                                        onRefresh = { viewModel.bootstrap() },
-                                        onCourseEnrollClick = { course ->
+                                        onBack = { overlay = ActiveOverlay.NONE },
+                                        onSelectLesson = { viewModel.selectLesson(it) },
+                                        onMarkComplete = {
+                                            viewModel.syncLessonProgress(
+                                                positionSeconds = state.selectedLesson?.lastPositionSeconds ?: 0,
+                                                markCompleted = true,
+                                            )
+                                        },
+                                        onEnrollCourse = { course ->
                                             viewModel.startCheckout(course)
                                             overlay = ActiveOverlay.CHECKOUT
                                         },
-                                        onCourseOpenPlayer = { course ->
+                                    )
+                                }
+
+                                ActiveOverlay.CHECKOUT -> {
+                                    CheckoutScreen(
+                                        state = state,
+                                        onBack = { overlay = ActiveOverlay.NONE },
+                                        onApplyCoupon = { viewModel.applyCoupon(it) },
+                                        onConfirmCheckout = { viewModel.confirmCheckout() },
+                                        onSignInClick = {
+                                            overlay = ActiveOverlay.NONE
+                                            currentTab = AppTab.ACCOUNT
+                                        },
+                                        onEnrollmentSuccessOpenCourse = { course ->
                                             viewModel.openCourse(course)
                                             overlay = ActiveOverlay.COURSE_PLAYER
                                         },
-                                        onSignInClick = { currentTab = AppTab.ACCOUNT },
                                     )
+                                }
 
-                                    AppTab.LEARNING -> StudentDashboardScreen(
+                                ActiveOverlay.POLICY_CENTER -> {
+                                    PolicyCenterScreen(
                                         state = state,
-                                        onRefresh = { viewModel.refreshStudentWorkspace() },
-                                        onOpenCourse = { course ->
-                                            viewModel.openCourse(course)
-                                            overlay = ActiveOverlay.COURSE_PLAYER
-                                        },
-                                        onExploreCourses = { currentTab = AppTab.EXPLORE },
-                                        onSignInClick = { currentTab = AppTab.ACCOUNT },
-                                        onPublishPost = { viewModel.postToCommunity(it) },
+                                        onBack = { overlay = ActiveOverlay.NONE },
+                                        onAcceptPolicies = { viewModel.acceptPolicies() },
                                     )
+                                }
 
-                                    AppTab.TUTOR -> AiTutorScreen(
-                                        state = state,
-                                        onSendPrompt = { viewModel.sendTutorPrompt(it) },
-                                    )
+                                ActiveOverlay.NONE -> {
+                                    AnimatedContent(
+                                        targetState = currentTab,
+                                        transitionSpec = {
+                                            (fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                                                scaleIn(
+                                                    initialScale = 0.985f,
+                                                    animationSpec = spring(
+                                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                                        stiffness = Spring.StiffnessMediumLow,
+                                                    ),
+                                                )).togetherWith(fadeOut(tween(160)))
+                                        },
+                                        label = "appleTabTransition",
+                                    ) { tab ->
+                                        when (tab) {
+                                            AppTab.EXPLORE -> CatalogScreen(
+                                                state = state,
+                                                isDarkMode = isDarkMode,
+                                                onToggleDarkMode = { viewModel.setDarkMode(it) },
+                                                onOpenPolicies = { overlay = ActiveOverlay.POLICY_CENTER },
+                                                onSearchChange = { viewModel.updateSearchQuery(it) },
+                                                onSelectCategory = { viewModel.selectCategory(it) },
+                                                onRefresh = { viewModel.bootstrap() },
+                                                onCourseEnrollClick = { course ->
+                                                    viewModel.startCheckout(course)
+                                                    overlay = ActiveOverlay.CHECKOUT
+                                                },
+                                                onCourseOpenPlayer = { course ->
+                                                    viewModel.openCourse(course)
+                                                    overlay = ActiveOverlay.COURSE_PLAYER
+                                                },
+                                                onSignInClick = { currentTab = AppTab.ACCOUNT },
+                                            )
 
-                                    AppTab.PORTAL -> RolePortalScreen(
-                                        state = state,
-                                        onRefresh = { viewModel.refreshPortal() },
-                                        onFilterLeads = { viewModel.filterCrmLeads(it) },
-                                        onUpdateLead = { id, status, notes, date ->
-                                            viewModel.updateLead(id, status, notes, date)
-                                        },
-                                        onCreateLead = { name, email, phone, course, notes ->
-                                            viewModel.createLead(name, email, phone, course, notes)
-                                        },
-                                        onUpdateStaffPermissions = { viewModel.updateStaffPermissions(it) },
-                                        onSavePlatformSettings = { viewModel.savePlatformSettings(it) },
-                                        onScheduleWebinar = { cid, title, url, time ->
-                                            viewModel.scheduleWebinar(cid, title, url, time)
-                                        },
-                                    )
+                                            AppTab.LEARNING -> StudentDashboardScreen(
+                                                state = state,
+                                                onRefresh = { viewModel.refreshStudentWorkspace() },
+                                                onOpenCourse = { course ->
+                                                    viewModel.openCourse(course)
+                                                    overlay = ActiveOverlay.COURSE_PLAYER
+                                                },
+                                                onExploreCourses = { currentTab = AppTab.EXPLORE },
+                                                onSignInClick = { currentTab = AppTab.ACCOUNT },
+                                                onPublishPost = { viewModel.postToCommunity(it) },
+                                            )
 
-                                    AppTab.ACCOUNT -> AccountAuthScreen(
-                                        state = state,
-                                        onSignIn = { email, pwd ->
-                                            viewModel.signIn(email, pwd)
-                                        },
-                                        onSignUp = { name, email, pwd, interest ->
-                                            viewModel.signUp(name, email, pwd, interest)
-                                        },
-                                        onResetPassword = { viewModel.requestPasswordReset(it) },
-                                        onUpdateProfile = { name, interest ->
-                                            viewModel.updateProfile(name, interest)
-                                        },
-                                        onSignOut = { viewModel.signOut() },
-                                        onOpenRolePortal = { currentTab = AppTab.PORTAL },
-                                        onRetryConfig = { viewModel.bootstrap() },
-                                        onMediaPicked = { viewModel.uploadPickedMedia(it) },
-                                        onMediaError = { viewModel.reportMediaError(it) },
-                                        onDeepLinkTrigger = { viewModel.handleDeepLinkTarget(it) },
-                                    )
+                                            AppTab.TUTOR -> AiTutorScreen(
+                                                state = state,
+                                                onSendPrompt = { viewModel.sendTutorPrompt(it) },
+                                            )
+
+                                            AppTab.PORTAL -> RolePortalScreen(
+                                                state = state,
+                                                onRefresh = { viewModel.refreshPortal() },
+                                                onFilterLeads = { viewModel.filterCrmLeads(it) },
+                                                onUpdateLead = { id, status, notes, date ->
+                                                    viewModel.updateLead(id, status, notes, date)
+                                                },
+                                                onCreateLead = { name, email, phone, course, notes ->
+                                                    viewModel.createLead(name, email, phone, course, notes)
+                                                },
+                                                onUpdateStaffPermissions = { viewModel.updateStaffPermissions(it) },
+                                                onSavePlatformSettings = { viewModel.savePlatformSettings(it) },
+                                                onScheduleWebinar = { cid, title, url, time ->
+                                                    viewModel.scheduleWebinar(cid, title, url, time)
+                                                },
+                                            )
+
+                                            AppTab.ACCOUNT -> AccountAuthScreen(
+                                                state = state,
+                                                isDarkMode = isDarkMode,
+                                                onToggleDarkMode = { viewModel.setDarkMode(it) },
+                                                onOpenPolicies = { overlay = ActiveOverlay.POLICY_CENTER },
+                                                onSignIn = { email, pwd ->
+                                                    viewModel.signIn(email, pwd)
+                                                },
+                                                onSignUp = { name, email, pwd, interest ->
+                                                    viewModel.signUp(name, email, pwd, interest)
+                                                },
+                                                onResetPassword = { viewModel.requestPasswordReset(it) },
+                                                onUpdateProfile = { name, interest ->
+                                                    viewModel.updateProfile(name, interest)
+                                                },
+                                                onSignOut = { viewModel.signOut() },
+                                                onOpenRolePortal = { currentTab = AppTab.PORTAL },
+                                                onRetryConfig = { viewModel.bootstrap() },
+                                                onMediaPicked = { viewModel.uploadPickedMedia(it) },
+                                                onMediaError = { viewModel.reportMediaError(it) },
+                                                onDeepLinkTrigger = { viewModel.handleDeepLinkTarget(it) },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

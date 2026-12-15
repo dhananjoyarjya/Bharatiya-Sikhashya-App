@@ -23,10 +23,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -56,6 +58,7 @@ import com.example.ui.components.AppleEmptyState
 import com.example.ui.components.ApplePillBadge
 import com.example.ui.components.ApplePrimaryButton
 import com.example.ui.components.AppleTextField
+import com.example.ui.components.AppleThemeQuickPill
 import com.example.ui.components.InlineMessageBanner
 import com.example.ui.components.SupabaseConfigBanner
 import com.example.ui.components.formatInr
@@ -63,6 +66,9 @@ import com.example.ui.components.formatInr
 @Composable
 fun CatalogScreen(
     state: AppUiState,
+    isDarkMode: Boolean,
+    onToggleDarkMode: (Boolean) -> Unit,
+    onOpenPolicies: () -> Unit,
     onSearchChange: (String) -> Unit,
     onSelectCategory: (String?) -> Unit,
     onRefresh: () -> Unit,
@@ -143,6 +149,10 @@ fun CatalogScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
+                        AppleThemeQuickPill(
+                            isDarkMode = isDarkMode,
+                            onToggle = onToggleDarkMode,
+                        )
                         IconButton(
                             onClick = onRefresh,
                             modifier = Modifier.testTag("refresh_catalog_button"),
@@ -352,6 +362,46 @@ fun CatalogScreen(
                         repeat(columns - rowCourses.size) {
                             Spacer(Modifier.weight(1f))
                         }
+                    }
+                }
+            }
+
+            // Google Play & Government of India Policy Footer
+            item {
+                AppleCard(
+                    onClick = onOpenPolicies,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("catalog_policy_footer_card"),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Shield,
+                            contentDescription = "Policies",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Google Play & Govt. of India Policies",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = "Privacy, Data Safety, DPDP Act 2023, IT Rules 2021 & Terms",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = "Open policies",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
