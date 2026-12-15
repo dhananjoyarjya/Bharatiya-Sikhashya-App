@@ -162,6 +162,7 @@ interface SupabaseApi {
 
     @POST("rest/v1/enrollments")
     suspend fun createEnrollment(
+        @Query("on_conflict") onConflict: String = "user_id,course_id",
         @Header("Prefer") prefer: String = "resolution=merge-duplicates,return=representation",
         @Body body: EnrollmentInsertRequest,
     ): Response<List<Enrollment>>

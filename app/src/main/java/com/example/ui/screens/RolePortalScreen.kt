@@ -715,7 +715,7 @@ private fun StaffPermissionsCard(
     member: StaffProfileDto,
     onSavePermissions: (StaffPermissions) -> Unit,
 ) {
-    val existing = member.staffPermissions?.firstOrNull() ?: StaffPermissions(userId = member.id)
+    val existing = member.staffPermissions ?: StaffPermissions(userId = member.id)
     var perms by remember(member.id, existing) { mutableStateOf(existing.copy(userId = member.id)) }
 
     AppleCard(modifier = Modifier.fillMaxWidth()) {

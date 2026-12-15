@@ -78,7 +78,7 @@ data class StaffProfileDto(
     @Json(name = "full_name") val fullName: String? = null,
     @Json(name = "email") val email: String? = null,
     @Json(name = "role") val role: String = "employee",
-    @Json(name = "staff_permissions") val staffPermissions: List<StaffPermissions>? = null,
+    @Json(name = "staff_permissions") val staffPermissions: StaffPermissions? = null,
 )
 
 @JsonClass(generateAdapter = true)
