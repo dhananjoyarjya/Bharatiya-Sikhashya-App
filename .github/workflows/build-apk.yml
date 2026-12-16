@@ -1,46 +1,124 @@
-name: Build Bharatiya Shiksha APK
+name: Build Android APK
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
 
 jobs:
-  build:
+  build-apk:
+    name: Build Bharatiya Shiksha APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          distribution: temurin
+          java-version: "21"
 
-      - name: Generate root debug keystore
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Accept Android SDK licenses
         run: |
-          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          fi
 
-      - name: Create .env with app keys
+      - name: Prepare debug keystore
         run: |
-          cat <<EOF > .env
-          SUPABASE_URL=https://zxueaaxgopjrzpgrymtn.supabase.co
-          SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp4dWVhYXhnb3BqcnpwZ3J5bXRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNDI3MjUsImV4cCI6MjExMjgxODcyNX0.SeUbSWK8mk3evuSlHVV0fv-2uP8oGJLjqMz6H6-DkvU
-          API_BASE_URL=http://localhost:3000
-          BUNNY_LIBRARY_ID=841876
-          BUNNY_CDN_HOSTNAME=vz-5078f7c2-764.b-cdn.net
-          RAZORPAY_KEY_ID=rzp_test_UAZY9diQ6NxaMM
-          EOF
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Generate .env from GitHub Secrets (if provided)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          BUNNY_LIBRARY_ID: ${{ secrets.BUNNY_LIBRARY_ID }}
+          BUNNY_CDN_HOSTNAME: ${{ secrets.BUNNY_CDN_HOSTNAME }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+        run: |
+          : > .env
+          [ -n "$SUPABASE_URL" ] && printf 'SUPABASE_URL=%s\n' "$SUPABASE_URL" >> .env
+          [ -n "$SUPABASE_ANON_KEY" ] && printf 'SUPABASE_ANON_KEY=%s\n' "$SUPABASE_ANON_KEY" >> .env
+          [ -n "$API_BASE_URL" ] && printf 'API_BASE_URL=%s\n' "$API_BASE_URL" >> .env
+          [ -n "$BUNNY_LIBRARY_ID" ] && printf 'BUNNY_LIBRARY_ID=%s\n' "$BUNNY_LIBRARY_ID" >> .env
+          [ -n "$BUNNY_CDN_HOSTNAME" ] && printf 'BUNNY_CDN_HOSTNAME=%s\n' "$BUNNY_CDN_HOSTNAME" >> .env
+          [ -n "$RAZORPAY_KEY_ID" ] && printf 'RAZORPAY_KEY_ID=%s\n' "$RAZORPAY_KEY_ID" >> .env
+          true
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew :app:assembleDebug --stacktrace
+          else
+            gradle :app:assembleDebug --stacktrace
+          fi
 
-      - name: Upload APK Artifact
+      - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: Bharatiya-Shiksha-App
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: bharatiya-shiksha-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build Signed Release APK & AAB (when release keystore secrets are set)
+        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+          export KEYSTORE_PATH="$PWD/my-upload-key.jks"
+          if [ -f ./gradlew ]; then
+            ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
+          else
+            gradle :app:assembleRelease :app:bundleRelease --stacktrace
+          fi
+
+      - name: Upload Signed Release APK
+        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bharatiya-shiksha-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Signed Release AAB (Google Play)
+        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bharatiya-shiksha-release-aab
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
