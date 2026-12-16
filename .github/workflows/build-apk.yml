@@ -18,9 +18,20 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate debug keystore
+      - name: Generate root debug keystore
         run: |
-          keytool -genkey -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Create .env with app keys
+        run: |
+          cat <<EOF > .env
+          SUPABASE_URL=https://zxueaaxgopjrzpgrymtn.supabase.co
+          SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp4dWVhYXhnb3BqcnpwZ3J5bXRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNDI3MjUsImV4cCI6MjExMjgxODcyNX0.SeUbSWK8mk3evuSlHVV0fv-2uP8oGJLjqMz6H6-DkvU
+          API_BASE_URL=http://localhost:3000
+          BUNNY_LIBRARY_ID=841876
+          BUNNY_CDN_HOSTNAME=vz-5078f7c2-764.b-cdn.net
+          RAZORPAY_KEY_ID=rzp_test_UAZY9diQ6NxaMM
+          EOF
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
